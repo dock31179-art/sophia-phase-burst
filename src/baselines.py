@@ -1,5 +1,5 @@
 import numpy as np
-
+from scipy.ndimage import convolve1d
 
 def compute_kinematic_baselines(x: np.ndarray, y: np.ndarray, dt: float = 0.1) -> dict:
     """
@@ -31,10 +31,10 @@ def compute_kinematic_baselines(x: np.ndarray, y: np.ndarray, dt: float = 0.1) -
             t_vec = np.arange(-3 * w, 3 * w + 1, dtype=np.float64)
             wavelet = (1.0 - (t_vec / w) ** 2) * np.exp(-0.5 * (t_vec / w) ** 2)
             wavelet /= np.sqrt(w)
-            conv_vx = np.convolve(vx, wavelet, mode="same")
-            conv_vy = np.convolve(vy, wavelet, mode="same")
+            conv_vx = convolve1d(vx, wavelet, mode="nearest")
+            conv_vy = convolve1d(vy, wavelet, mode="nearest")
             cwt_energy.append(np.hypot(conv_vx, conv_vy))
-        cwt_peak = float(np.max(np.mean(cwt_energy, axis=0)))
+        cwt_peak = float(np.max(np.mean(np.vstack(cwt_energy), axis=0)))
     else:
         cwt_peak = 0.0
 
