@@ -26,8 +26,7 @@ To verify that **Sophia-173M** captures genuine non-local biomechanical memory r
 
 ### 1. The Limits of Classical Kinematics vs. Phase-Burst ($N = 895$)
 Peak linear velocity shows zero correlation with defender separation in man coverage ($r = -0.010$). In contrast, the non-local phase coherence burst inside the 14-layer reservoir strongly predicts separation ($r = +0.264, p = 8.7 \times 10^{-16}$).
-
- ![Kinematics vs Phase-Burst](assets/fig1_correlation_proof_895.png)
+![Kinematics vs Phase-Burst](assets/fig1_correlation_proof_895.png)
 
 ### 2. Causal Mechanism: Pre-Separation Neuromuscular Spike (Case Study: Tip Reiman)
 In single-play tracking (OUT route), the **Phase-Burst** trajectory spikes at $t \approx 0.8\text{–}1.0\text{ s}$ *prior* to the expansion of physical distance to the defender, capturing body torque and phase-switching momentum before it translates into yardage.
@@ -38,7 +37,7 @@ In single-play tracking (OUT route), the **Phase-Burst** trajectory spikes at $t
 Mapping receivers by **Phase-Burst Energy** vs. **Average Separation** isolates elite route-runners (e.g., Tank Dell, Rashee Rice, Bub Means) purely from raw coordinate physics, with consistent year-over-year retention ($r = 0.30$ across 2023–2024).
 
 2. 
-	 ![Scouting Matrix and Stability](assets/fig3_season_stability_2023_2024.png)
+![Scouting Matrix and Stability](assets/fig3_season_stability_2023_2024.png)
 
 
 ---
