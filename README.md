@@ -13,7 +13,7 @@ Full manuscript: [`Sophia_173M.pdf`](Sophia_173M.pdf)
 * **Early-Horizon Lead Signal (\(t_{\text{pass}} - 1.0\text{ s}\)):** Truncating trajectories 10 frames (1.0 second) prior to quarterback release demonstrates that the phase-burst spike occurs during the directional route break, providing an early predictive signal on held-out games.
 * **Year-over-Year Biomarker Stability (n = 37 Repeat Receivers, 2023 vs. 2024):** Individual player Phase-Burst profiles demonstrate consistent cross-season reproducibility (r = +0.30).
 
-![Correlation Proof Across 895 Man-Coverage Duels](fig1_correlation_proof_895.png)
+![Correlation Proof Across 895 Man-Coverage Duels](assets/fig1_correlation_proof_895.png)
 
 ---
 
@@ -21,9 +21,9 @@ Full manuscript: [`Sophia_173M.pdf`](Sophia_173M.pdf)
 * **Complementary Explanatory Power:** Evaluated across directional change drills (`THREE_CONE_DRILL`, `SHORT_SHUTTLE`), combining normalized **Sophia Cut-Z** with the official **NGS Athleticism Score** improves rank correlation with NFL **Career Scrimmage Snaps** from **ρ = 0.2924 to ρ = 0.3052** and increases explained variance (R²) of \(\log(1 + \text{Snaps})\) by **1.14× (+14%)**.
 * **Statistical Scope & Power Boundary:** Controlling for `NGS Athleticism Score` in OLS yields a partial p = 0.2673 (N = 136). Accordingly, `Sophia Cut-Z` is positioned strictly as a **complementary biomechanical filter** for identifying late-round *draft steals* (e.g., *Beaux Limmer*, *Calen Bullock*, *Myles Harden*) as additional draft classes accumulate career snaps.
 
-![Star Route Anatomy](fig2_star_route_anatomy.png)
+![Star Route Anatomy](assets/fig2_star_route_anatomy.png)
 
-![Cross-Season Biomarker Stability](fig3_season_stability_2023_2024.png)
+![Cross-Season Biomarker Stability](assets/fig3_season_stability_2023_2024.png)
 
 ---
 
@@ -37,10 +37,7 @@ sophia-phase-burst/
 ├── src/                                   # Core 14-octave coupled oscillator reservoir (172.92M nodes)
 ├── scripts/                               # Feature extraction, Combine & Man-Coverage benchmarks
 ├── paper/                                 # LaTeX / source manuscript files
-├── assets/                                # Supplementary diagrams & visual assets
-├── fig1_correlation_proof_895.png         # N=895 Man-Coverage separation correlation (300 DPI)
-├── fig2_star_route_anatomy.png            # Biomechanical phase-burst route breakdown (300 DPI)
-└── fig3_season_stability_2023_2024.png    # Year-over-year stability across repeat receivers (300 DPI)
+└── assets/                                # 300-DPI publication figures (fig1..fig3)
 ```
 
 ---
