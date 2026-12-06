@@ -23,18 +23,22 @@ We define the **Sophia Phase-Burst Index** as the dimensionless spectral ratio o
 
 $$\mathcal{B}_{\text{Sophia}} = \frac{\frac{1}{5}\sum_{c=1}^{5} \mathbb{E}_t\!\left[\|\mathbf{E}_c(t)\|_2\right]}{\frac{1}{5}\sum_{c=10}^{14} \mathbb{E}_t\!\left[\|\mathbf{E}_c(t)\|_2\right] + \epsilon}$$
 
-## 3. Primary Empirical Proof: In-Game Man Coverage ($N = 895$, 2023–2024)
-We evaluated $\mathcal{B}_{\text{Sophia}}$ across **$N = 895$ isolated `MAN_COVERAGE` routes** ($220$ in 2023; $675$ in 2024).
+## 3. Primary Empirical Proof: In-Game Man Coverage ($N = 895$) & Early-Horizon Lead Forecast ($t_{\text{pass}} - 1.0\text{ s}$)
+We evaluated $\mathcal{B}_{\text{Sophia}}$ across **$N = 895$ isolated `MAN_COVERAGE` routes** ($220$ in 2023; $675$ in 2024), followed by a strict **early-horizon truncation test** ($t_{\text{pass}} - 1.0\text{ s}$, removing the final 10 frames before pass release across $N = 199$ duels):
 
-| Kinematic / Spectral Feature | Pearson $r$ with Separation | Two-Sided $p$-value | Spearman $\rho$ | Orthogonality to $s_{\max}$ ($1 - r^2$) |
-| :--- | :---: | :---: | :---: | :---: |
-| **Peak Route Speed (`g_s_max`)** | $-0.0105$ | $p = 0.7540$ | $+0.0812$ | $0.0\%$ (Baseline) |
-| **Peak Torso Twist (`g_twist_max`)** | $+0.0381$ | $p = 0.2548$ | $-0.0114$ | $99.8\%$ |
-| **Peak Acceleration (`g_a_max`)** | $+0.0642$ | $p = 0.0549$ | $+0.1135$ | $99.6\%$ |
-| **Sophia Phase-Burst Index ($\mathcal{B}_{\text{Sophia}}$)** | **$+0.2644$** | **$p = 8.75 \times 10^{-16}$** | **$+0.1941$** | **$98.7\%$** |
+| Evaluation Horizon & Feature | Pearson $r$ with Separation | Two-Sided $p$-value | Spearman $\rho$ | Physical Interpretation |
+| :--- | :---: | :---: | :---: | :--- |
+| **Full Route: Peak Speed (`g_s_max`)** | $-0.0105$ | $p = 0.7540$ | $+0.0812$ | Near-zero separation signal |
+| **Full Route: Peak Acceleration (`g_a_max`)** | $+0.0642$ | $p = 0.0549$ | $+0.1135$ | Marginal scalar correlation |
+| **Full Route: Sophia Phase-Burst ($\mathcal{B}_{\text{Sophia}}$)** | **$+0.2644$** | **$p = 8.75 \times 10^{-16}$** | **$+0.1941$** | **10× stronger than peak speed; 98.7% orthogonal** |
+| **Early Horizon ($-1.0\text{ s}$): Speed (`early_s_max`)** | $-0.1747$ | $p = 0.0136$ | $-0.1680$ | Pre-break deceleration penalty |
+| **Early Horizon ($-1.0\text{ s}$): Accel (`early_a_max`)** | $+0.0264$ | $p = 0.7113$ | $+0.0310$ | No early predictive signal |
+| **Early Horizon ($-1.0\text{ s}$): Sophia Phase-Burst** | **$+0.3229$** | **$p = 3.20 \times 10^{-6}$** | **$+0.2890$** | **Captures route-break phase snap 1.0 s pre-throw** |
 
-* **Out-of-Sample Predictive Gain (5-Fold Player-Grouped CV):** Adding $\mathcal{B}_{\text{Sophia}}$ atop a 10-feature classical kinematic baseline (`route_ran`, `lined_up_position`, `cushion`, `g_s_max`, `g_s_mean`, `g_a_max`, `g_a_min`, `g_twist_max`, `g_twist_mean`, `g_frames`) reduces separation RMSE from **$1.3806 \to 1.3765\text{ yds}$** ($+0.44\%\; R^2$) in 2023 and from **$1.2349 \to 1.2284\text{ yds}$** ($+0.74\%\; R^2$) in 2024.
+* **Held-Out Game Early Forecasting ($t_{\text{pass}} - 1.0\text{ s}$, 10 Game-Grouped Splits):** Adding early $\mathcal{B}_{\text{Sophia}}$ atop pre-throw kinematics (`cushion`, `early_s_max`, `early_a_max`) reduces out-of-sample separation RMSE from **$1.2015\text{ yds}$ to $1.1568\text{ yds}$** (**$+0.0447\text{ yds}$ RMSE gain**).
+* **Full-Route Out-of-Sample Predictive Gain (5-Fold Player-Grouped CV):** Adding $\mathcal{B}_{\text{Sophia}}$ atop a 10-feature classical kinematic baseline reduces separation RMSE from **$1.3806 \to 1.3765\text{ yds}$** ($+0.44\%\; R^2$) in 2023 and from **$1.2349 \to 1.2284\text{ yds}$** ($+0.74\%\; R^2$) in 2024.
 * **Cross-Season Biomarker Reproducibility:** Across $n = 37$ receivers tracked in both 2023 and 2024, individual $\mathcal{B}_{\text{Sophia}}$ values exhibit consistent year-over-year stability ($r = +0.30$), independently ranking elite separators (*Tank Dell*, *Puka Nacua*, *Rashee Rice*, *Jalen McMillan*, *Bub Means*, *Andrei Iosivas*) without access to player identities or box-score statistics.
+
 
 ## 4. Secondary Contour: Complementary Pre-Draft Scouting ($N = 136$, Combine Agility Drills)
 To test whether pre-draft movement signatures translate to NFL playing time, we extracted normalized **Sophia Cut-Z** scores across directional Combine agility drills (`THREE_CONE_DRILL`, `SHORT_SHUTTLE`) for **$N = 136$ drafted players** from the 2023–2024 classes:
