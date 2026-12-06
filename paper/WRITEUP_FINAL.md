@@ -15,9 +15,9 @@ $$\mathbf{u}(t) = \tanh\!\left(\frac{\Delta x_t}{15},\; \frac{\Delta y_t}{15},\;
 
 The input $\mathbf{u}(t)$ excites a 14-layer lattice of phase oscillators $\phi_c(\mathbf{r}, t) \in [0, 2\pi)$ governed by local Kuramoto-type phase averaging, cross-octave coupling, and non-local Hebbian bridges:
 
-$$\phi_c(\mathbf{r}, t+1) = \Big[\phi_c(\mathbf{r}, t) + I_c(\mathbf{r}, \mathbf{u}_t) + \eta_c \operatorname{wrap}\!\big(\bar{\phi}_c(\mathbf{r}, t) - \phi_c(\mathbf{r}, t)\big) + \mathcal{H}_c(\boldsymbol{\phi}_t)\Big] \bmod 2\pi$$
+$$\phi_c(\mathbf{r}, t+1) = \Big[\phi_c(\mathbf{r}, t) + I_c(\mathbf{r}, \mathbf{u}_t) + \eta_c \text{wrap}\!\big(\bar{\phi}_c(\mathbf{r}, t) - \phi_c(\mathbf{r}, t)\big) + \mathcal{H}_c(\boldsymbol{\phi}_t)\Big] \bmod 2\pi$$
 
-Each layer $c \in \{1, \dots, 14\}$ integrates phase velocity increments $\delta_c(t) = \operatorname{wrap}(\phi_c(t) - \phi_c(t-1))$ via an exponential echo buffer with geometrically spaced decay factors $\gamma_c \in [0.5134, 0.9926]$ (effective memory $\tau_c \in [1.5, 135]$ frames).
+Each layer $c \in \{1, \dots, 14\}$ integrates phase velocity increments $\delta_c(t) = \text{wrap}(\phi_c(t) - \phi_c(t-1))$ via an exponential echo buffer with geometrically spaced decay factors $\gamma_c \in [0.5134, 0.9926]$ (effective memory $\tau_c \in [1.5, 135]$ frames).
 
 We define the **Sophia Phase-Burst Index** as the dimensionless spectral ratio of rapid phase-switching energy to whole-body inertial energy:
 
