@@ -9,8 +9,8 @@ Full manuscript: [`Sophia_173M.pdf`](Sophia_173M.pdf)
 ## Key Scientific Findings
 
 ### 1. In-Game Man-Coverage Separation (N = 895 Isolated 1-on-1 Duels, 2023–2024 Seasons)
-* **Decisive Predictive Signal:** The **Sophia Phase-Burst Index** (\(\text{Echo}_{\text{high}} / \text{Echo}_{\text{inertial}}\)) exhibits a statistically decisive correlation with receiver separation at pass forward (`separation_at_pass_forward`): **r = +0.2644 (p = 8.75 × 10⁻¹⁶)** — outperforming peak linear route speed (`max_s`, r = -0.010, p = 0.754) by more than an order of magnitude while remaining **>98% orthogonal** to traditional peak velocity metrics.
-* **Early-Horizon Lead Signal (\(t_{\text{pass}} - 1.0\text{ s}\)):** Truncating trajectories 10 frames (1.0 second) prior to quarterback release demonstrates that the phase-burst spike occurs during the directional route break, providing an early predictive signal on held-out games.
+* **Decisive Predictive Signal:** The **Sophia Phase-Burst Index** (Echo<sub>high</sub> / Echo<sub>inertial</sub>) exhibits a statistically decisive correlation with receiver separation at pass forward (`separation_at_pass_forward`): **r = +0.2644 (p = 8.75 × 10⁻¹⁶)** — outperforming peak linear route speed (`max_s`, r = -0.010, p = 0.754) by more than an order of magnitude while remaining **>98% orthogonal** to traditional peak velocity metrics.
+* **Early-Horizon Lead Signal (*t*<sub>pass</sub> − 1.0 s):** Truncating trajectories 10 frames (1.0 second) prior to quarterback release demonstrates that the phase-burst spike occurs during the directional route break, providing an early predictive signal on held-out games.
 * **Year-over-Year Biomarker Stability (n = 37 Repeat Receivers, 2023 vs. 2024):** Individual player Phase-Burst profiles demonstrate consistent cross-season reproducibility (r = +0.30).
 
 ![Correlation Proof Across 895 Man-Coverage Duels](assets/fig1_correlation_proof_895.png)
@@ -18,7 +18,7 @@ Full manuscript: [`Sophia_173M.pdf`](Sophia_173M.pdf)
 ---
 
 ### 2. Pre-Draft Scouting Contour (N = 136 Drafted Prospects, 2023–2024 Combine Agility Drills)
-* **Complementary Explanatory Power:** Evaluated across directional change drills (`THREE_CONE_DRILL`, `SHORT_SHUTTLE`), combining normalized **Sophia Cut-Z** with the official **NGS Athleticism Score** improves rank correlation with NFL **Career Scrimmage Snaps** from **ρ = 0.2924 to ρ = 0.3052** and increases explained variance (R²) of \(\log(1 + \text{Snaps})\) by **1.14× (+14%)**.
+* **Complementary Explanatory Power:** Evaluated across directional change drills (`THREE_CONE_DRILL`, `SHORT_SHUTTLE`), combining normalized **Sophia Cut-Z** with the official **NGS Athleticism Score** improves rank correlation with NFL **Career Scrimmage Snaps** from **ρ = 0.2924 to ρ = 0.3052** and increases explained variance (R²) of log(1 + Snaps) by **1.14× (+14%)**.
 * **Statistical Scope & Power Boundary:** Controlling for `NGS Athleticism Score` in OLS yields a partial p = 0.2673 (N = 136). Accordingly, `Sophia Cut-Z` is positioned strictly as a **complementary biomechanical filter** for identifying late-round *draft steals* (e.g., *Beaux Limmer*, *Calen Bullock*, *Myles Harden*) as additional draft classes accumulate career snaps.
 
 ![Star Route Anatomy](assets/fig2_star_route_anatomy.png)
