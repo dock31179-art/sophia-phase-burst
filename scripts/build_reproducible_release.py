@@ -10,9 +10,13 @@ from sklearn.preprocessing import RobustScaler
 from sklearn.linear_model import RidgeCV
 from sklearn.metrics import root_mean_squared_error
 
-BASE_DIR = r"C:\Users\Gravi\.continue"
-REPO_DIR = os.path.join(BASE_DIR, "sophia-phase-burst")
-DATA_DIR = os.path.join(BASE_DIR, "data_nfl2027", "nfl-big-data-bowl-2027")
+from pathlib import Path
+
+SCRIPT_DIR = Path(__file__).resolve().parent
+REPO_DIR = str(SCRIPT_DIR.parent)
+BASE_DIR = str(SCRIPT_DIR.parent.parent)
+DATA_DIR = os.environ.get("SOPHIA_DATA_DIR", os.path.join(BASE_DIR, "data_nfl2027", "nfl-big-data-bowl-2027"))
+
 
 if REPO_DIR not in sys.path:
     sys.path.insert(0, REPO_DIR)
@@ -85,25 +89,43 @@ def export_safe_weights_only_caches():
         )
         chk_c = torch.load(safe_comb_path, map_location="cpu", weights_only=True)
         print(f"[Safe Cache OK] combine_1219_safe.pt проверен под weights_only=True: {tuple(chk_c['waves'].shape)}")
+    for safe_name in ("man_coverage_895_safe.pt", "combine_1219_safe.pt"):
+        sp = os.path.join(safe_dir, safe_name)
+        if os.path.exists(sp):
+            chk_s = torch.load(sp, map_location="cpu", weights_only=True)
+            print(f"[Safe Cache Verified] {safe_name} -> {tuple(chk_s['waves'].shape)}")
 
 
 def build_examples_and_early_horizon_test():
     ex_dir = os.path.join(REPO_DIR, "examples")
     os.makedirs(ex_dir, exist_ok=True)
 
-    # 1. Сохраняем 5 профилей Combine в examples/
-    comb_tr = load_table_auto(
-        os.path.join(DATA_DIR, "combine_tracking"),
-        usecols=["draft_year", "event_id", "nfl_id", "entity_type", "time", "drill_type", "drill_name", "attempt", "x", "y", "s", "a", "dir"],
+    raw_exists = (
+        os.path.exists(os.path.join(DATA_DIR, "game_tracking_2024.parquet"))
+        or os.path.exists(os.path.join(DATA_DIR, "game_tracking_2024.csv"))
     )
-    comb_sub = comb_tr[(comb_tr["entity_type"] == "PLAYER") & (comb_tr["drill_type"] == "THREE_CONE_DRILL")]
-    sample_c_ids = comb_sub["nfl_id"].drop_duplicates().head(5).tolist()
-    comb_demo = comb_sub[comb_sub["nfl_id"].isin(sample_c_ids)].copy()
-    comb_demo.to_csv(os.path.join(ex_dir, "sample_combine.csv"), index=False)
-    try:
-        comb_demo.to_parquet(os.path.join(ex_dir, "sample_combine.parquet"), index=False)
-    except Exception:
-        pass
+
+    if not raw_exists:
+        print("[Reviewer Mode] Сырые таблицы NFL не найдены, запускаем быструю проверку на examples/...")
+        gt_sub = load_table_auto(os.path.join(ex_dir, "sample_tracking"))
+        pp_valid = load_table_auto(os.path.join(ex_dir, "sample_player_play"))
+    else:
+        # 1. Сохраняем 5 профилей Combine в examples/
+        comb_path = os.path.join(DATA_DIR, "combine_tracking")
+        if os.path.exists(comb_path + ".parquet") or os.path.exists(comb_path + ".csv"):
+            comb_tr = load_table_auto(
+                comb_path,
+                usecols=["draft_year", "event_id", "nfl_id", "entity_type", "time", "drill_type", "drill_name", "attempt", "x", "y", "s", "a", "dir"],
+            )
+            comb_sub = comb_tr[(comb_tr["entity_type"] == "PLAYER") & (comb_tr["drill_type"] == "THREE_CONE_DRILL")]
+            sample_c_ids = comb_sub["nfl_id"].drop_duplicates().head(5).tolist()
+            comb_demo = comb_sub[comb_sub["nfl_id"].isin(sample_c_ids)].copy()
+            comb_demo.to_csv(os.path.join(ex_dir, "sample_combine.csv"), index=False)
+            try:
+                comb_demo.to_parquet(os.path.join(ex_dir, "sample_combine.parquet"), index=False)
+            except Exception:
+                pass
+
 
     # 2. Отбираем 200 дуэлей MAN_COVERAGE 2024 и сохраняем срез 15 дуэлей в examples/
     pp = load_table_auto(
@@ -138,11 +160,13 @@ def build_examples_and_early_horizon_test():
     print(f"[Quick Start OK] Демо-наборы (15 дуэлей + 5 профилей Combine) сохранены в {ex_dir}")
 
     # 3. Тест раннего горизонта: обрезка за 1.0 секунду (10 кадров) до паса
-    model = SophiaFast173M(seed=42, weights_dir=BASE_DIR)
+    w_dir = REPO_DIR if os.path.exists(os.path.join(REPO_DIR, "lorenz_predictor_14diamond.pt")) else BASE_DIR
+    model = SophiaFast173M(seed=42, weights_dir=w_dir)
     rows_early = []
     grouped = list(gt_sub.groupby(["game_id", "play_id", "nfl_id"]))
     print(f"[Early Horizon Test] Расчёт {len(grouped)} дуэлей с обрезкой t_pass - 1.0 сек (10 кадров)...")
     t0 = time.time()
+
 
     for idx, ((gid, pid, nid), grp) in enumerate(grouped):
         snap_idx = grp.index[grp["event"].isin(["ball_snap", "autoevent_ballsnap"])]
@@ -194,8 +218,13 @@ def build_examples_and_early_horizon_test():
     print(f"  Early Sophia Phase-Burst (-1s) -> Pearson r = {r_b:+.4f} (p = {p_b:.4f})")
 
     df_e["cushion_fill"] = df_e["cushion"].fillna(df_e["cushion"].median())
-    gss = GroupShuffleSplit(n_splits=10, test_size=0.25, random_state=42)
+    n_games = int(df_e["game_id"].nunique())
+    if n_games < 2:
+        print(f"[Early Horizon OK] Расчёт завершён на {len(df_e)} дуэлях (для CV по матчам нужно >= 2 game_id).")
+        return
+    gss = GroupShuffleSplit(n_splits=min(10, n_games), test_size=0.25, random_state=42)
     rmses_base, rmses_hyb = [], []
+
     for tr_i, te_i in gss.split(df_e, y, groups=df_e["game_id"]):
         sc1, sc2 = RobustScaler(), RobustScaler()
         Xb_tr = sc1.fit_transform(df_e.iloc[tr_i][["cushion_fill", "early_s_max", "early_a_max"]])
