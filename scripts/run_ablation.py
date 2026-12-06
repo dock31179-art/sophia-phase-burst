@@ -26,42 +26,85 @@ def bootstrap_pearson(x: np.ndarray, y: np.ndarray, n_boot: int = 10000, seed: i
 
 
 def run_benchmark(data_dir: str, cache_dir: str):
-    w23_path = os.path.join(cache_dir, "nfl2027_man450_173m.pt")
-    w24_path = os.path.join(cache_dir, "nfl2027_man1000_2024.pt")
+    # --- Пытаемся использовать SAFE-кэш из build_reproducible_release.py ---
+    safe_cache = os.path.join(cache_dir, "caches_safe", "man_coverage_895_safe.pt")
+    raw_w23 = os.path.join(cache_dir, "nfl2027_man450_173m.pt")
+    raw_w24 = os.path.join(cache_dir, "nfl2027_man1000_2024.pt")
 
-    if not (os.path.exists(w23_path) and os.path.exists(w24_path)):
+    rows = []
+    if os.path.exists(safe_cache):
+        print(f"[Cache] Загружаю SAFE-кэш: {safe_cache}")
+        ckpt = torch.load(safe_cache, map_location="cpu", weights_only=True)
+        seasons = ckpt["season"].numpy()
+        g_ids = ckpt["game_id"].numpy()
+        p_ids = ckpt["play_id"].numpy()
+        n_ids = ckpt["nfl_id"].numpy()
+        waves = ckpt["waves"]
+        for i in range(len(seasons)):
+            vec_np = waves[i].numpy()
+            rows.append({
+                "season": int(seasons[i]),
+                "game_id": int(g_ids[i]),
+                "play_id": int(p_ids[i]),
+                "nfl_id": int(n_ids[i]),
+                "sophia_phase_burst": SophiaFast173M.extract_phase_burst_index(vec_np),
+            })
+    else:
+        # Fallback на raw-кэши (старый формат словаря)
+        if not (os.path.exists(raw_w23) and os.path.exists(raw_w24)):
+            raise FileNotFoundError(
+                f"Не найдены ни SAFE-кэш ({safe_cache}), ни RAW-кэши "
+                f"({raw_w23}, {raw_w24}). Сначала запустите "
+                f"scripts/build_reproducible_release.py"
+            )
+        print("[Cache] SAFE-кэш не найден, гружу RAW-кэши...")
+        for season, path in [(2023, raw_w23), (2024, raw_w24)]:
+            wmap = torch.load(path, map_location="cpu", weights_only=False)
+            for (gid, pid, nid), vec in wmap.items():
+                vec_np = vec.numpy() if torch.is_tensor(vec) else np.asarray(vec)
+                rows.append({
+                    "season": season,
+                    "game_id": gid,
+                    "play_id": pid,
+                    "nfl_id": nid,
+                    "sophia_phase_burst": SophiaFast173M.extract_phase_burst_index(vec_np),
+                })
+
+    if not rows:
+        raise RuntimeError("Кэш волн пуст — нечего анализировать.")
+
+    # --- Метаданные игроков и розыгрышей ---
+    pp_path = os.path.join(data_dir, "player_play.csv")
+    if not os.path.exists(pp_path):
         raise FileNotFoundError(
-            "Кэши волн nfl2027_man450_173m.pt и nfl2027_man1000_2024.pt не найдены в cache_dir."
+            f"Не найден {pp_path}. Скачайте NFL Big Data Bowl 2027 "
+            f"и положите CSV в {data_dir}"
         )
 
-    w23 = torch.load(w23_path, map_location="cpu", weights_only=False)
-    w24 = torch.load(w24_path, map_location="cpu", weights_only=False)
-
-    pp = pd.read_csv(os.path.join(data_dir, "player_play.csv"), usecols=[
+    pp = pd.read_csv(pp_path, usecols=[
         "game_id", "play_id", "nfl_id", "lined_up_position",
         "route_ran", "separation_at_pass_forward"
     ])
-    pl = pd.read_csv(os.path.join(data_dir, "players.csv"), usecols=["nfl_id", "display_name"])
+    pl_path = os.path.join(data_dir, "players.csv")
+    pl = pd.read_csv(pl_path, usecols=["nfl_id", "display_name"]) if os.path.exists(pl_path) else pd.DataFrame(columns=["nfl_id", "display_name"])
 
-    rows = []
-    for season, wmap in [(2023, w23), (2024, w24)]:
-        for (gid, pid, nid), vec in wmap.items():
-            vec_np = vec.numpy() if torch.is_tensor(vec) else np.asarray(vec)
-            rows.append({
-                "season": season,
-                "game_id": gid,
-                "play_id": pid,
-                "nfl_id": nid,
-                "sophia_phase_burst": SophiaFast173M.extract_phase_burst_index(vec_np),
-            })
+    df = pd.DataFrame(rows).merge(pp, on=["game_id", "play_id", "nfl_id"], how="inner")
+    if len(pl) > 0:
+        df = df.merge(pl, on="nfl_id", how="left")
 
-    df = pd.DataFrame(rows).merge(pp, on=["game_id", "play_id", "nfl_id"], how="inner").merge(pl, on="nfl_id", how="left")
-
-    # Вычисляем Jerk (3-я производная), CWT (вейвлет Рикера) и кинематику для всех дуэлей
+    # --- Кинематические бейзлайны ---
     base_records = []
     for season, fname in [(2023, "game_tracking_2023.csv"), (2024, "game_tracking_2024.csv")]:
-        sub_keys = set(zip(df[df["season"] == season]["game_id"], df[df["season"] == season]["play_id"], df[df["season"] == season]["nfl_id"]))
-        gt = pd.read_csv(os.path.join(data_dir, fname), usecols=["game_id", "play_id", "nfl_id", "time", "x", "y", "s", "a", "dir", "o", "event"])
+        gt_path = os.path.join(data_dir, fname)
+        if not os.path.exists(gt_path):
+            print(f"[Skip] Не найден {gt_path}, пропускаю кинематику для сезона {season}")
+            continue
+        sub_keys = set(zip(
+            df[df["season"] == season]["game_id"],
+            df[df["season"] == season]["play_id"],
+            df[df["season"] == season]["nfl_id"],
+        ))
+        gt = pd.read_csv(gt_path, usecols=["game_id", "play_id", "nfl_id", "time", "x", "y", "s", "a", "dir", "o", "event"])
         gt_s = gt[[(g, p, n) in sub_keys for g, p, n in zip(gt["game_id"], gt["play_id"], gt["nfl_id"])]].sort_values(["game_id", "play_id", "nfl_id", "time"])
 
         for (gid, pid, nid), grp in gt_s.groupby(["game_id", "play_id", "nfl_id"]):
@@ -81,12 +124,18 @@ def run_benchmark(data_dir: str, cache_dir: str):
             metrics["nfl_id"] = nid
             base_records.append(metrics)
 
-    df_full = df.merge(pd.DataFrame(base_records), on=["game_id", "play_id", "nfl_id"], how="inner")
+    if base_records:
+        df_full = df.merge(pd.DataFrame(base_records), on=["game_id", "play_id", "nfl_id"], how="inner")
+    else:
+        print("[Warning] Кинематические бейзлайны не посчитаны — нет game_tracking CSV.")
+        df_full = df
+
     y = df_full["separation_at_pass_forward"].to_numpy()
 
     print("=" * 84)
     print(f"ABLATION & BASELINE COMPARISON ON N = {len(df_full)} MAN_COVERAGE DUELS (2023–2024)")
     print("=" * 84)
+
     features = [
         ("Peak Speed (max_s)", "max_speed"),
         ("Peak Acceleration (max_a)", "max_accel"),
@@ -99,25 +148,31 @@ def run_benchmark(data_dir: str, cache_dir: str):
     ]
 
     for label, col in features:
+        if col not in df_full.columns:
+            continue
         r_p, p_p = pearsonr(df_full[col], y)
         r_s, p_s = spearmanr(df_full[col], y)
         print(f"  {label:32s} | Pearson r = {r_p:+.4f} (p = {p_p:.2e}) | Spearman rho = {r_s:+.4f}")
 
-    # Проверка межсезонной стабильности (2023 vs 2024) + Bootstrap 95% CI
+    # --- Year-over-Year Stability + Bootstrap CI ---
     wr = df_full[df_full["lined_up_position"].isin(["WR", "SLOT_WR"])]
-    p23 = wr[wr["season"] == 2023].groupby("nfl_id")[["sophia_phase_burst", "max_speed", "max_jerk"]].mean()
-    p24 = wr[wr["season"] == 2024].groupby("nfl_id")[["sophia_phase_burst", "max_speed", "max_jerk"]].mean()
-    both = p23.join(p24, lsuffix="_23", rsuffix="_24", how="inner")
+    cols_avail = [c for c in ["sophia_phase_burst", "max_speed", "max_jerk"] if c in wr.columns]
+    if len(wr) > 0 and cols_avail:
+        p23 = wr[wr["season"] == 2023].groupby("nfl_id")[cols_avail].mean()
+        p24 = wr[wr["season"] == 2024].groupby("nfl_id")[cols_avail].mean()
+        both = p23.join(p24, lsuffix="_23", rsuffix="_24", how="inner")
 
-    print("\n" + "=" * 84)
-    print(f"YEAR-OVER-YEAR STABILITY (2023 vs. 2024, N = {len(both)} RECEIVERS) + 10,000 BOOTSTRAP CI")
-    print("=" * 84)
-    for m_name, col_base in [("Peak Speed", "max_speed"), ("Kinematic Jerk", "max_jerk"), ("Sophia Phase-Burst", "sophia_phase_burst")]:
-        x23 = both[f"{col_base}_23"].to_numpy()
-        x24 = both[f"{col_base}_24"].to_numpy()
-        r_val, p_val = pearsonr(x23, x24)
-        _, ci_l, ci_h = bootstrap_pearson(x23, x24)
-        print(f"  {m_name:22s} | r = {r_val:+.3f} (p = {p_val:.4f}) | Bootstrap 95% CI: [{ci_l:+.3f}, {ci_h:+.3f}]")
+        print("\n" + "=" * 84)
+        print(f"YEAR-OVER-YEAR STABILITY (2023 vs. 2024, N = {len(both)} RECEIVERS) + 10,000 BOOTSTRAP CI")
+        print("=" * 84)
+        for m_name, col_base in [("Peak Speed", "max_speed"), ("Kinematic Jerk", "max_jerk"), ("Sophia Phase-Burst", "sophia_phase_burst")]:
+            if f"{col_base}_23" not in both.columns:
+                continue
+            x23 = both[f"{col_base}_23"].to_numpy()
+            x24 = both[f"{col_base}_24"].to_numpy()
+            r_val, p_val = pearsonr(x23, x24)
+            _, ci_l, ci_h = bootstrap_pearson(x23, x24)
+            print(f"  {m_name:22s} | r = {r_val:+.3f} (p = {p_val:.4f}) | Bootstrap 95% CI: [{ci_l:+.3f}, {ci_h:+.3f}]")
 
 
 if __name__ == "__main__":
