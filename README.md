@@ -36,6 +36,8 @@ sophia-phase-burst/
 ├── requirements.txt                       # Python & PyTorch dependencies
 ├── src/                                   # Core 14-octave coupled oscillator reservoir (172.92M nodes)
 ├── scripts/                               # Feature extraction, Combine & Man-Coverage benchmarks
+├── caches_safe/                           # Pickle-free primitive tensor caches (weights_only=True)
+├── examples/                              # Lightweight Quick-Start slice (CSV & Parquet)
 ├── paper/                                 # LaTeX / source manuscript files
 └── assets/                                # 300-DPI publication figures (fig1..fig3)
 ```
@@ -48,6 +50,9 @@ sophia-phase-burst/
 # 1. Install dependencies
 pip install -r requirements.txt
 
-# 2. Explore source modules and benchmark scripts in src/ and scripts/
-ls src/ scripts/
+# 2. Verify safe PyTorch 2.6+ caches (weights_only=True), build examples/, and run the -1.0s early-horizon test
+python build_reproducible_release.py
+
+# 3. Reproduce the 300-DPI publication figures in assets/
+python generate_nfl2027_figures.py
 ```
